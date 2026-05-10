@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Messenger</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .top-container { display: flex; gap: 10px; margin-bottom: 10px; }
+        fieldset { border: 1px solid #777; padding: 10px; margin-bottom: 10px; }
+        .half { width: 50%; }
+        .full { width: 100%; }
+        label { display: block; margin-top: 5px; }
+        input { width: 100%; padding: 5px; margin-bottom: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 5px; cursor: pointer; }
+        ul { margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="top-container">
+    <!-- Send Message Section -->
+    <fieldset class="half">
+        <legend>Send Message</legend>
+        <label>Target user:</label>
+        <input type="text" id="targetUser">
+
+        <label>Message:</label>
+        <input type="text" id="sendMsgText">
+
+        <button onclick="sendMessage()">Send</button>
+    </fieldset>
+
+    <!-- Register User Section -->
+    <fieldset class="half">
+        <legend>Register User</legend>
+        <label>Username:</label>
+        <input type="text" id="regUser">
+
+        <label>Password:</label>
+        <input type="password" id="regPass">
+
+        <button onclick="register()">Register</button>
+    </fieldset>
+</div>
+
+<!-- Inbox Section -->
+<fieldset class="full">
+    <legend>Inbox</legend>
+    <label>Username:</label>
+    <input type="text" id="inboxUser">
+
+    <label>Password:</label>
+    <input type="password" id="inboxPass">
+
+    <button onclick="checkInbox()">Check Inbox</button>
+
+    <ul id="messageList">
+        <!-- Messages will appear here as list items -->
+    </ul>
+</fieldset>
+
+<script>
+    async function register() {
+        const username = document.getElementById('regUser').value;
+        const password = document.getElementById('regPass').value;
+
+        const res = await fetch('/user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+
+        if (res.status === 201) {
+            alert("თქვენ წარმატებით დარეგისტრირდით");
+            document.getElementById('regUser').value = '';
+            document.getElementById('regPass').value = '';
+        } else if (res.status === 409) {
+            alert("შეყვანილი მომხმარებლის სახელი უკვე დარეგისტრირებულია");
+        } else if (res.status === 422) {
+            alert("გთხოვთ შეავსოთ ყველა ველი");
+        }
+    }
+
+    async function sendMessage() {
+        const username = document.getElementById('targetUser').value;
+        const message = document.getElementById('sendMsgText').value;
+
+        const res = await fetch('/message', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, message })
+        });
+
+        if (res.status === 200) {
+            alert("მესიჯი წარმატებით გაიგზავნა");
+            document.getElementById('targetUser').value = '';
+            document.getElementById('sendMsgText').value = '';
+        } else if (res.status === 404) {
+            alert("მომხმარებელი არ მოიძებნა");
+        } else if (res.status === 422) {
+            alert("მონაცემები არასრულია");
+        }
+    }
+
+    async function checkInbox() {
+        const username = document.getElementById('inboxUser').value;
+        const password = document.getElementById('inboxPass').value;
+        const list = document.getElementById('messageList');
+
+        const res = await fetch(`/message?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`);
+
+        if (res.status === 200) {
+            const messages = await res.json();
+            list.innerHTML = ''; // Clear previous
+            messages.forEach(msg => {
+                const li = document.createElement('li');
+                li.textContent = msg;
+                list.appendChild(li);
+            });
+            // Clear fields on success
+            document.getElementById('inboxUser').value = '';
+            document.getElementById('inboxPass').value = '';
+        } else if (res.status === 401) {
+            alert("პაროლი ან სახელი არასწორია");
+        }
+    }
+</script>
+
+</body>
+</html>
